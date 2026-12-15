@@ -5,7 +5,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PriorityBadge } from "../components/Badges";
 import { CATEGORY_ICON } from "../components/CategoryIcon";
-import { useToast } from "../components/Toast";
+import { updateToast, useToast } from "../components/Toast";
 import { Button, buttonClass, Card, cx, inputClass, Label, PageHeader, textareaClass } from "../components/ui";
 import { api } from "../lib/api";
 import { useMe } from "../lib/auth";
@@ -19,6 +19,7 @@ import {
   type Priority,
   type TriageSuggestion,
 } from "../lib/types";
+import { addToLists } from "../lib/optimistic";
 import { useNow } from "../lib/useNow";
 
 const PRIORITY_RING: Record<Priority, string> = {
@@ -43,9 +44,14 @@ function AiSuggest({
   applied: TriageSuggestion | null;
 }) {
   const [suggestion, setSuggestion] = useState<TriageSuggestion | null>(null);
+  const toast = useToast();
   const suggest = useMutation({
     mutationFn: () => api.suggestTriage(subject, description),
-    onSuccess: ({ suggestion }) => setSuggestion(suggestion),
+    onSuccess: ({ suggestion }) => {
+      setSuggestion(suggestion);
+      toast("Suggestion ready: review and apply", "info");
+    },
+    onError: () => toast("AI suggestion unavailable, choose manually", "error"),
   });
   const ready = subject.trim().length >= 3;
 
@@ -186,12 +192,18 @@ export function NewTicketPage() {
 
   const create = useMutation({
     mutationFn: () => api.createTicket(form),
-    onSuccess: ({ ticket }) => {
+    onMutate: () => ({ toastId: toast("Creating ticket…", "loading") }),
+    onSuccess: ({ ticket }, _v, ctx) => {
+      // Show it straight away: cache the ticket and put it at the top of the list.
+      queryClient.setQueryData(["ticket", ticket.id], { ticket });
+      addToLists(queryClient, ticket);
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       queryClient.invalidateQueries({ queryKey: ["summary"] });
-      queryClient.setQueryData(["ticket", ticket.id], { ticket });
-      toast("Ticket created");
+      if (ctx) updateToast(ctx.toastId, `Ticket created · response due in ${SLA_HOURS[ticket.priority]}h`, "success");
       navigate(`/tickets/${ticket.id}`);
+    },
+    onError: (err, _v, ctx) => {
+      if (ctx) updateToast(ctx.toastId, `Couldn't create the ticket: ${err.message}`, "error");
     },
   });
 

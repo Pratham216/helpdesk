@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { type FormEvent, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "../components/Logo";
+import { toast } from "../components/Toast";
 import { Avatar, Button, cx, inputClass, Label } from "../components/ui";
 import { api } from "../lib/api";
 import { ME_KEY, useMe } from "../lib/auth";
@@ -75,7 +76,8 @@ export function LoginPage() {
     mutationFn: () => api.login(email, password),
     onSuccess: async () => {
       queryClient.clear();
-      await queryClient.fetchQuery({ queryKey: ME_KEY, queryFn: api.me });
+      const me = await queryClient.fetchQuery({ queryKey: ME_KEY, queryFn: api.me });
+      toast(`Welcome back, ${me?.user.name.split(" ")[0] ?? ""} · ${me?.organization?.name ?? ""}`);
       navigate(from, { replace: true });
     },
   });

@@ -19,7 +19,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { PriorityBadge, SlaBadge, StatusBadge } from "../components/Badges";
 import { CATEGORY_ICON } from "../components/CategoryIcon";
 import { ConfirmDialog } from "../components/ConfirmDialog";
-import { useToast } from "../components/Toast";
+import { updateToast, useToast } from "../components/Toast";
 import { Avatar, Button, buttonClass, Card, cx, Skeleton } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { useMe } from "../lib/auth";
@@ -34,6 +34,7 @@ import {
 } from "../lib/format";
 import { ease, spring } from "../lib/motion";
 import { type Status, STATUSES, type Ticket } from "../lib/types";
+import { removeFromLists, restore, snapshot, TRANSITIONS, updateInLists, withStatus } from "../lib/optimistic";
 import { useNow } from "../lib/useNow";
 
 const FORWARD: Partial<Record<Status, Status>> = { open: "in_progress", in_progress: "resolved", resolved: "closed" };
@@ -200,36 +201,73 @@ export function TicketDetailPage() {
 
   const ticket = useQuery({ queryKey: ["ticket", id], queryFn: () => api.getTicket(id) });
 
-  const onChanged = (updated: Ticket) => {
-    queryClient.setQueryData(["ticket", id], { ticket: updated });
+  const refreshRelated = () => {
     queryClient.invalidateQueries({ queryKey: ["tickets"] });
     queryClient.invalidateQueries({ queryKey: ["summary"] });
   };
 
+  // Optimistic: the ticket, its history and every cached list change at once;
+  // the server's answer then replaces them, or the snapshot is restored on error.
   const setStatus = useMutation({
-    mutationFn: (status: Status) => api.setStatus(id, status),
-    onSuccess: (data) => {
-      onChanged(data.ticket);
-      toast(`Moved to ${STATUS_LABEL[data.ticket.status]}`);
+    mutationFn: ({ to }: { to: Status; undo?: boolean }) => api.setStatus(id, to),
+    onMutate: async ({ to }) => {
+      await queryClient.cancelQueries({ queryKey: ["ticket", id] });
+      await queryClient.cancelQueries({ queryKey: ["tickets"] });
+      const snap = snapshot(queryClient, id);
+      const current = snap.ticket?.ticket;
+      if (current) {
+        const next = withStatus(current, to, me?.user);
+        queryClient.setQueryData(["ticket", id], { ticket: next });
+        updateInLists(queryClient, id, (t) => ({ ...t, status: next.status, sla: next.sla, updatedAt: next.updatedAt }));
+      }
+      return { snap, from: current?.status };
     },
-    // A conflict means someone else changed it: show the latest version.
-    onError: (err) => {
-      toast(err.message, "error");
+    onSuccess: (data, { to, undo }, ctx) => {
+      queryClient.setQueryData(["ticket", id], { ticket: data.ticket });
+      const from = ctx?.from;
+      if (undo) {
+        toast(`Undone: back to ${STATUS_LABEL[to]}`, "info");
+      } else if (from && TRANSITIONS[to].includes(from)) {
+        toast(`Moved to ${STATUS_LABEL[to]}`, "success", {
+          action: { label: "Undo", onClick: () => setStatus.mutate({ to: from, undo: true }) },
+        });
+      } else {
+        toast(`Moved to ${STATUS_LABEL[to]}`);
+      }
+    },
+    onError: (err, { to }, ctx) => {
+      if (ctx) restore(queryClient, id, ctx.snap);
+      toast(`Couldn't move to ${STATUS_LABEL[to]}: ${err.message}`, "error");
+    },
+    onSettled: () => {
+      // A conflict means someone else changed it: the refetch shows the latest.
       queryClient.invalidateQueries({ queryKey: ["ticket", id] });
+      refreshRelated();
     },
   });
 
+  // Optimistic delete: leave the page and drop it from lists right away.
   const remove = useMutation({
     mutationFn: () => api.deleteTicket(id),
-    onSuccess: () => {
-      queryClient.removeQueries({ queryKey: ["ticket", id] });
-      queryClient.invalidateQueries({ queryKey: ["tickets"] });
-      queryClient.invalidateQueries({ queryKey: ["summary"] });
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ["tickets"] });
+      const snap = snapshot(queryClient, id);
+      removeFromLists(queryClient, id);
       setConfirmDelete(false);
-      toast("Ticket deleted");
+      const toastId = toast("Deleting ticket…", "loading");
       navigate("/tickets", { replace: true });
+      return { snap, toastId };
     },
-    onError: (err) => toast(err.message, "error"),
+    onSuccess: (_d, _v, ctx) => {
+      queryClient.removeQueries({ queryKey: ["ticket", id] });
+      if (ctx) updateToast(ctx.toastId, "Ticket deleted", "success");
+    },
+    onError: (err, _v, ctx) => {
+      if (!ctx) return;
+      restore(queryClient, id, ctx.snap);
+      updateToast(ctx.toastId, `Couldn't delete: ${err.message}. It's back in the list.`, "error");
+    },
+    onSettled: refreshRelated,
   });
 
   if (ticket.isPending) return <DetailSkeleton />;
@@ -323,9 +361,8 @@ export function TicketDetailPage() {
                         <Button
                           variant={primary ? "primary" : "secondary"}
                           disabled={busy}
-                          loading={setStatus.isPending && setStatus.variables === to}
                           icon={icon}
-                          onClick={() => setStatus.mutate(to)}
+                          onClick={() => setStatus.mutate({ to })}
                         >
                           {label}
                         </Button>

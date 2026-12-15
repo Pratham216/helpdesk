@@ -1,4 +1,5 @@
 import { TriangleAlert } from "lucide-react";
+import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef } from "react";
 import { Button } from "./ui";
@@ -11,6 +12,8 @@ export function ConfirmDialog({
   loading,
   onConfirm,
   onCancel,
+  tone = "danger",
+  icon,
 }: {
   open: boolean;
   title: string;
@@ -19,6 +22,9 @@ export function ConfirmDialog({
   loading?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** danger: red confirm button. neutral: brand-coloured. */
+  tone?: "danger" | "neutral";
+  icon?: ReactNode;
 }) {
   const cancelRef = useRef<HTMLButtonElement>(null);
 
@@ -52,8 +58,14 @@ export function ConfirmDialog({
             className="relative w-full max-w-md rounded-lg bg-white p-6 shadow-pop"
           >
             <div className="flex gap-4">
-              <div className="grid size-10 shrink-0 place-items-center rounded-md bg-red-50 text-red-600">
-                <TriangleAlert className="size-5" />
+              <div
+                className={
+                  tone === "danger"
+                    ? "grid size-10 shrink-0 place-items-center rounded-md bg-red-50 text-red-600"
+                    : "grid size-10 shrink-0 place-items-center rounded-md bg-slate-100 text-slate-600"
+                }
+              >
+                {icon ?? <TriangleAlert className="size-5" />}
               </div>
               <div>
                 <h2 id="confirm-title" className="text-base font-semibold text-slate-900">
@@ -68,7 +80,7 @@ export function ConfirmDialog({
               </Button>
               <Button
                 variant="primary"
-                className="bg-red-600 shadow-red-600/20 hover:bg-red-700"
+                className={tone === "danger" ? "bg-red-600 hover:bg-red-700" : undefined}
                 loading={loading}
                 onClick={onConfirm}
               >

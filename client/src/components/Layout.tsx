@@ -1,12 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Building2, LayoutDashboard, LogOut, Plus, Ticket } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useOutlet } from "react-router-dom";
 import { api } from "../lib/api";
-import { useMe } from "../lib/auth";
+import { ME_KEY, useMe } from "../lib/auth";
 import { pageVariants, spring } from "../lib/motion";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { Logo } from "./Logo";
+import { toast } from "./Toast";
 import { Avatar, cx } from "./ui";
 
 export function Layout() {
@@ -16,12 +18,18 @@ export function Layout() {
   const location = useLocation();
   const outlet = useOutlet();
 
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  // Optimistic: leave right away; the cookie is cleared in the background.
   const logout = useMutation({
     mutationFn: api.logout,
-    onSettled: () => {
-      queryClient.clear();
+    onMutate: () => {
+      setConfirmLogout(false);
       navigate("/login", { replace: true });
+      queryClient.clear();
+      queryClient.setQueryData(ME_KEY, null);
+      toast("Signed out", "info");
     },
+    onError: () => toast("Sign-out may not have finished. Close the tab to be sure.", "error"),
   });
 
   useEffect(() => {
@@ -100,7 +108,7 @@ export function Layout() {
             <motion.button
               type="button"
               whileTap={{ scale: 0.92 }}
-              onClick={() => logout.mutate()}
+              onClick={() => setConfirmLogout(true)}
               disabled={logout.isPending}
               className="grid size-9 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
               title="Sign out"
@@ -119,6 +127,18 @@ export function Layout() {
           </motion.div>
         </AnimatePresence>
       </main>
+
+      <ConfirmDialog
+        open={confirmLogout}
+        tone="neutral"
+        icon={<LogOut className="size-5" />}
+        title="Sign out?"
+        description={`You're signed in as ${me.user.name} (${me.organization?.name ?? "your organisation"}). You'll need to sign in again to see tickets.`}
+        confirmLabel="Sign out"
+        loading={logout.isPending}
+        onConfirm={() => logout.mutate()}
+        onCancel={() => setConfirmLogout(false)}
+      />
     </div>
   );
 }
