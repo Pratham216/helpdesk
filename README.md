@@ -3,7 +3,10 @@
 A small helpdesk where each business unit (organisation) keeps its tickets private.
 Agents create and work tickets; Admins also delete tickets and see an SLA summary.
 
-> Status: work in progress.
+**Live:** https://helpdesk-m7wt.onrender.com (sign in with a [test account](#test-accounts))
+
+> Hosted on Render's free plan: after 15 idle minutes the first request can take
+> up to a minute while the service wakes up.
 
 ## Stack
 
@@ -145,12 +148,12 @@ Agents). Every rule is enforced by the API.
 
 **Ticket statuses**
 
-```
-Open ──► In Progress ──► Resolved ──► Closed
-  │  ◄──┘     ▲             │
-  │           └─────────────┘ (reopen)
-  └──► Resolved / Closed
-```
+| From | Can move to |
+| --- | --- |
+| Open | In Progress, Resolved, Closed |
+| In Progress | Open, Resolved |
+| Resolved | In Progress (reopen), Closed |
+| Closed | nothing (final) |
 
 Every change is appended to the ticket's status history with who made it and
 when. The update only applies if the status hasn't changed since it was read,
@@ -167,7 +170,45 @@ breached counts, overall and by priority.
 
 ## Built for this challenge
 
-- **Reused:** nothing copied from earlier projects. The stack (Express + MongoDB +
-  React/Vite) matches what I used previously; all code here was written fresh.
-- **AI tools:** _to be filled in._
-- **Known limitations:** _to be filled in._
+**Reused**
+
+- No code, templates or boilerplate generators were used: the repository started
+  empty and every file was written for this challenge (see the commit history).
+- The stack is the same one I used on an earlier project (Express + MongoDB +
+  React/Vite in a pnpm/Turborepo workspace). Only the choice of tools carried over,
+  not code.
+- Open-source libraries only, as listed in each `package.json`.
+
+**AI tools**
+
+- **Claude Code (Claude Opus 5.5)** was used throughout as a pair programmer. It
+  wrote most of the code, tests and docs from my instructions, step by step, with
+  one commit per step (marked `Co-Authored-By: Claude` in the history).
+- I chose the stack and the scope, reviewed each step, ran the app, and checked
+  the behaviour in the browser and against the deployed site.
+- Design choices it proposed and I accepted: return **404** (not 403) for another
+  organisation's ticket so ticket ids can't be probed; load `orgId` and role from
+  the database on every request instead of trusting the token; treat the first
+  status change out of Open as the first response; keep a ticket breached if the
+  response was late; show the admin summary for the Admin's own organisation only.
+- To check the cross-organisation tests really catch a leak, the `orgId` filter
+  was removed on purpose: 3 tests failed, then it was restored.
+
+**Known limitations**
+
+- "First response" means the first status change out of Open. There are no
+  comments or replies on tickets.
+- The SLA covers the first response only (no resolution deadline) and uses
+  calendar time, not business hours or holidays.
+- Subject, description, priority and category can't be edited after creation,
+  and tickets have no assignee.
+- Users exist only through the seed script: there is no sign-up, user management
+  or password reset.
+- Sessions are stateless JWT cookies (8 hours). Signing out clears the cookie,
+  but a copied token stays valid until it expires.
+- The login rate limit is kept in memory, so it resets on restart and isn't
+  shared between instances.
+- The ticket list returns at most 500 tickets, with no pagination.
+- Only the server has automated tests; the client was tested by hand.
+- The optional AI category/priority suggestion is not implemented.
+- Running `pnpm seed` again replaces the demo organisations' tickets.
