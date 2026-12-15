@@ -34,6 +34,23 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand-500;
   }
+  /* Tailwind 4 resets buttons to the default cursor: show a pointer on everything clickable. */
+  a[href],
+  button,
+  select,
+  summary,
+  label:has(input[type="radio"]),
+  label:has(input[type="checkbox"]),
+  [role="button"],
+  [role="tab"],
+  tr[class*="cursor-pointer"] {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
 }
 
 .skeleton {
