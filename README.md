@@ -29,6 +29,18 @@ pnpm dev                             # API on :4000, client on :5173
 pnpm test
 ```
 
+What the tests cover (`server/test`):
+
+- **No login is rejected:** every ticket and admin endpoint returns 401 without
+  a session, and forged or expired tokens are refused.
+- **Cross-organisation access is blocked:** Org B gets 404 reading, updating or
+  deleting an Org A ticket, never sees it in lists or searches, and can't create
+  a ticket in Org A by sending `orgId`.
+- **SLA breach calculation:** unit tests for each priority and the deadline
+  edges, plus API tests with backdated tickets checking the breached filter and
+  the summary counts.
+- Roles (Agent can't delete or see the summary), status rules and history, login.
+
 Tests use an in-memory MongoDB (`mongodb-memory-server`), so no database setup is
 needed. The first run downloads a MongoDB binary.
 
@@ -45,7 +57,73 @@ Synthetic accounts created by `pnpm seed`. Password for all: `Helpdesk@2026`
 
 ## Architecture
 
-_To be added._
+```
+client/  React SPA (Vite)  ──/api──►  server/  Express API  ──►  MongoDB
+```
+
+**Server layout** (`server/src`)
+
+| Path | Purpose |
+| --- | --- |
+| `app.ts` | Builds the Express app: security headers, CORS, JSON, cookies, routes |
+| `middleware/auth.ts` | `requireAuth` (session cookie → user from DB) and `requireRole` |
+| `routes/auth.ts` | `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` |
+| `routes/tickets.ts` | Ticket list, create, view, status change, Admin-only delete |
+| `routes/admin.ts` | Admin-only SLA summary |
+| `domain/sla.ts` | SLA deadlines and breach rule (pure functions) |
+| `domain/status.ts` | Allowed status moves |
+| `models/` | Mongoose models: Organization, User, Ticket |
+| `db/` | Connection and synthetic seed data |
+
+**How organisations are kept apart**
+
+- The session cookie holds only the user id. On every request the user, with
+  their `orgId` and role, is loaded from the database, so the browser can't
+  claim a different organisation or role.
+- Every `/api` route except health, login and logout runs `requireAuth` first.
+- Every ticket query includes the caller's `orgId`. A single-ticket lookup
+  matches `{ _id, orgId }`, so another organisation's ticket gives **404**, the
+  same as a ticket that doesn't exist.
+- Creating a ticket rejects unknown fields, so `orgId` or `status` can't be
+  injected. The server sets them.
+- The admin summary is computed only over the Admin's own organisation.
+
+**API**
+
+| Method | Path | Who |
+| --- | --- | --- |
+| `POST` | `/api/auth/login` | public |
+| `POST` | `/api/auth/logout` | public |
+| `GET` | `/api/auth/me` | signed in |
+| `GET` | `/api/tickets?status=&priority=&category=&breached=&q=` | signed in (own org) |
+| `POST` | `/api/tickets` | signed in (own org) |
+| `GET` | `/api/tickets/:id` | signed in (own org) |
+| `PATCH` | `/api/tickets/:id/status` | signed in (own org) |
+| `DELETE` | `/api/tickets/:id` | Admin (own org) |
+| `GET` | `/api/admin/summary` | Admin (own org) |
+| `GET` | `/api/health` | public, returns only `{ status: "ok" }` |
+
+**Ticket statuses**
+
+```
+Open ──► In Progress ──► Resolved ──► Closed
+  │  ◄──┘     ▲             │
+  │           └─────────────┘ (reopen)
+  └──► Resolved / Closed
+```
+
+Every change is appended to the ticket's status history with who made it and
+when. The update only applies if the status hasn't changed since it was read,
+so two people can't overwrite each other.
+
+**SLA rule**
+
+Response deadline = created time + Critical 2h / High 8h / Medium 24h / Low 72h.
+The first move out of Open counts as the first response. A ticket is
+**breached** if it has no response and the deadline has passed, or if the first
+response came after the deadline (a late reply doesn't clear the flag).
+The summary shows open (Open + In Progress), resolved (Resolved + Closed) and
+breached counts, overall and by priority.
 
 ## Built for this challenge
 
