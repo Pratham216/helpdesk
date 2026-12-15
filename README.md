@@ -2,6 +2,7 @@
 
 A small helpdesk where each business unit (organisation) keeps its tickets private.
 Agents create and work tickets; Admins also delete tickets and see an SLA summary.
+Optionally, AI (Google Gemini) suggests a category and priority for new tickets.
 
 **Live:** https://helpdesk-m7wt.onrender.com (sign in with a [test account](#test-accounts))
 
@@ -11,7 +12,8 @@ Agents create and work tickets; Admins also delete tickets and see an SLA summar
 ## Stack
 
 - **Server:** Node 24, Express 5, TypeScript, MongoDB (Mongoose), Zod
-- **Client:** React 19, Vite, Tailwind CSS 4, React Router, TanStack Query
+- **Client:** React 19, Vite, Tailwind CSS 4, React Router, TanStack Query, Motion (animations), Lucide icons
+- **AI (optional):** Google Gemini Interactions API, `gemini-3.5-flash-lite`
 - **Tests:** Vitest + Supertest
 - **Monorepo:** pnpm workspaces + Turborepo
 
@@ -25,6 +27,10 @@ cp server/.env.example server/.env   # then fill in MONGODB_URI and JWT_SECRET
 pnpm seed                            # creates the demo organisations and accounts
 pnpm dev                             # API on :4000, client on :5173
 ```
+
+To turn on AI suggestions, set `GEMINI_API_KEY` in `server/.env` (a free key from
+Google AI Studio works). Without it the app works the same, and the form says
+suggestions are off.
 
 ## Tests
 
@@ -43,6 +49,10 @@ What the tests cover (`server/test`):
   edges, plus API tests with backdated tickets checking the breached filter and
   the summary counts.
 - Roles (Agent can't delete or see the summary), status rules and history, login.
+- **AI suggestion:** the Gemini call is tested with a fake `fetch` (key sent in a
+  header, retry on 503, `null` on errors, timeouts and answers outside the allowed
+  values), plus the endpoint: login required, input validated, 503 when off.
+  No test calls the real Gemini API.
 
 Tests use an in-memory MongoDB (`mongodb-memory-server`), so no database setup is
 needed. The first run downloads a MongoDB binary.
@@ -62,7 +72,8 @@ they share an origin: no CORS, and the session cookie stays first-party.
    MONGODB_URI="mongodb+srv://..." pnpm seed
    ```
 3. **Render:** New → Blueprint → pick this repository. Paste `MONGODB_URI`
-   when asked; Render generates `JWT_SECRET`. `OPENAI_API_KEY` is optional.
+   when asked; Render generates `JWT_SECRET`. `GEMINI_API_KEY` is optional and
+   turns on AI suggestions.
 4. Open the service URL and sign in with a test account below.
 
 Build: `pnpm install --prod=false && pnpm build` · Start: `node server/dist/index.js`
@@ -100,6 +111,7 @@ client/  React SPA (Vite)  ──/api──►  server/  Express API  ──► 
 | `routes/admin.ts` | Admin-only SLA summary |
 | `domain/sla.ts` | SLA deadlines and breach rule (pure functions) |
 | `domain/status.ts` | Allowed status moves |
+| `ai/triage.ts` | Gemini category/priority suggestion, validated against the allowed values |
 | `models/` | Mongoose models: Organization, User, Ticket |
 | `db/` | Connection and synthetic seed data |
 
@@ -112,8 +124,9 @@ client/  React SPA (Vite)  ──/api──►  server/  Express API  ──► 
 | `pages/LoginPage.tsx` | Sign-in, with one-click demo accounts |
 | `pages/TicketsPage.tsx` | List with search, filters (kept in the URL) and live SLA badges |
 | `pages/TicketDetailPage.tsx` | Status actions, history, Admin-only delete |
-| `pages/NewTicketPage.tsx` | Create a ticket |
-| `pages/AdminSummaryPage.tsx` | Open / breached / resolved counts, by priority |
+| `pages/NewTicketPage.tsx` | Create a ticket, with the optional AI suggestion |
+| `pages/AdminSummaryPage.tsx` | Open / breached / resolved counts, SLA compliance, by priority |
+| `components/` | UI kit, badges, toasts, confirm dialog, layout |
 
 The client only hides what a user can't do (for example the Delete button for
 Agents). Every rule is enforced by the API.
@@ -140,11 +153,26 @@ Agents). Every rule is enforced by the API.
 | `GET` | `/api/auth/me` | signed in |
 | `GET` | `/api/tickets?status=&priority=&category=&breached=&q=` | signed in (own org) |
 | `POST` | `/api/tickets` | signed in (own org) |
+| `POST` | `/api/tickets/suggest` | signed in; AI suggestion, 20/min per user |
 | `GET` | `/api/tickets/:id` | signed in (own org) |
 | `PATCH` | `/api/tickets/:id/status` | signed in (own org) |
 | `DELETE` | `/api/tickets/:id` | Admin (own org) |
 | `GET` | `/api/admin/summary` | Admin (own org) |
 | `GET` | `/api/health` | public, returns only `{ status: "ok" }` |
+
+**AI suggestion**
+
+- On the new-ticket form, **Suggest** sends the subject and description to the
+  server, which asks Gemini for a category, a priority and a one-line reason. The
+  agent can **Apply** it (and still change anything) or dismiss it.
+- The answer is limited to the app's own categories and priorities by a JSON
+  schema, then checked again with Zod; anything else is discarded. The prompt
+  tells the model to ignore instructions inside the ticket text.
+- The key stays on the server and is sent in a header. Requests are sent with
+  `store: false`. One retry on 503/429, a 15-second timeout, and any failure just
+  shows "choose manually"; ticket creation never depends on the AI.
+- If the agent applied a suggestion, the ticket keeps what the AI said next to
+  the final choice, shown on the ticket page.
 
 **Ticket statuses**
 
@@ -186,6 +214,9 @@ breached counts, overall and by priority.
   one commit per step (marked `Co-Authored-By: Claude` in the history).
 - I chose the stack and the scope, reviewed each step, ran the app, and checked
   the behaviour in the browser and against the deployed site.
+- The UI redesign (layout, animations with Motion, phone layout) was also written
+  with Claude Code from my feedback.
+- **Google Gemini** is used inside the app for the optional AI suggestion.
 - Design choices it proposed and I accepted: return **404** (not 403) for another
   organisation's ticket so ticket ids can't be probed; load `orgId` and role from
   the database on every request instead of trusting the token; treat the first
@@ -210,5 +241,7 @@ breached counts, overall and by priority.
   shared between instances.
 - The ticket list returns at most 500 tickets, with no pagination.
 - Only the server has automated tests; the client was tested by hand.
-- The optional AI category/priority suggestion is not implemented.
+- The AI suggestion uses a free Gemini key: it can be slow (several seconds) or
+  briefly unavailable when the model is busy, and on the free tier Google may use
+  the prompts to improve its models (fine here, as all data is synthetic).
 - Running `pnpm seed` again replaces the demo organisations' tickets.
