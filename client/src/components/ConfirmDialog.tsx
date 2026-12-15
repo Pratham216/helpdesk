@@ -49,10 +49,10 @@ export function ConfirmDialog({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.12 } }}
             transition={{ type: "spring", stiffness: 500, damping: 34 }}
-            className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-pop"
+            className="relative w-full max-w-md rounded-lg bg-white p-6 shadow-pop"
           >
             <div className="flex gap-4">
-              <div className="grid size-10 shrink-0 place-items-center rounded-full bg-red-50 text-red-600">
+              <div className="grid size-10 shrink-0 place-items-center rounded-md bg-red-50 text-red-600">
                 <TriangleAlert className="size-5" />
               </div>
               <div>

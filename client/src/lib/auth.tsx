@@ -15,7 +15,7 @@ export function useMe() {
 
 function FullPage({ children }: { children: ReactNode }) {
   return (
-    <div className="app-backdrop grid min-h-screen place-items-center">
+    <div className="grid min-h-screen place-items-center">
       <div className="flex flex-col items-center gap-4 text-sm text-slate-500">{children}</div>
     </div>
   );
@@ -44,7 +44,7 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
   if (me.data?.user.role !== "admin") {
     return (
       <Card className="mx-auto mt-10 max-w-md p-8 text-center">
-        <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-amber-50 text-amber-600">
+        <div className="mx-auto grid size-12 place-items-center rounded-lg bg-amber-50 text-amber-600">
           <Lock className="size-5" />
         </div>
         <h1 className="mt-4 text-base font-semibold">Only Admins can see this page</h1>

@@ -4,11 +4,11 @@ import { formatDuration, PRIORITY_LABEL, SLA_HOURS, STATUS_LABEL } from "../lib/
 import type { Priority, Status, Ticket } from "../lib/types";
 import { cx } from "./ui";
 
-const pill = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap";
+const pill = "inline-flex items-center gap-1.5 rounded-md px-2.5 py-0.5 text-xs font-medium whitespace-nowrap";
 
 const STATUS_STYLE: Record<Status, { pill: string; dot: string }> = {
   open: { pill: "bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200", dot: "bg-sky-500" },
-  in_progress: { pill: "bg-violet-50 text-violet-700 ring-1 ring-inset ring-violet-200", dot: "bg-violet-500" },
+  in_progress: { pill: "bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200", dot: "bg-blue-500" },
   resolved: { pill: "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200", dot: "bg-emerald-500" },
   closed: { pill: "bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200", dot: "bg-slate-400" },
 };
@@ -17,7 +17,7 @@ export function StatusBadge({ status }: { status: Status }) {
   const s = STATUS_STYLE[status];
   return (
     <motion.span key={status} initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className={cx(pill, s.pill)}>
-      <span className={cx("size-1.5 rounded-full", s.dot, status === "in_progress" && "animate-pulse")} />
+      <span className={cx("size-1.5 rounded-md", s.dot, status === "in_progress" && "animate-pulse")} />
       {STATUS_LABEL[status]}
     </motion.span>
   );
@@ -82,11 +82,8 @@ export function SlaBadge({
   const remaining = due - now;
   if (remaining < 0) {
     return (
-      <span className={cx(pill, "bg-red-600 text-white shadow-sm shadow-red-600/30")}>
-        <span className="relative flex size-1.5">
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-white opacity-75" />
-          <span className="relative inline-flex size-1.5 rounded-full bg-white" />
-        </span>
+      <span className={cx(pill, "bg-red-600 text-white")}>
+        <TriangleAlert className="size-3" />
         {formatDuration(remaining)} overdue
       </span>
     );
@@ -109,9 +106,9 @@ export function SlaBadge({
         <Clock className="size-3" /> {formatDuration(remaining)} left
       </span>
       {showBar && (
-        <span className="h-1 w-full overflow-hidden rounded-full bg-slate-100">
+        <span className="h-1 w-full overflow-hidden rounded-sm bg-slate-100">
           <motion.span
-            className={cx("block h-full rounded-full", tone === "amber" ? "bg-amber-500" : "bg-brand-500")}
+            className={cx("block h-full", tone === "amber" ? "bg-amber-500" : "bg-brand-600")}
             initial={{ width: 0 }}
             animate={{ width: `${fraction * 100}%` }}
             transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}

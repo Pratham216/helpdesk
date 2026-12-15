@@ -51,18 +51,18 @@ function AiSuggest({
 
   if (!enabled) {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-dashed border-slate-200 px-4 py-3 text-xs text-slate-500">
+      <div className="flex items-center gap-2 rounded-lg border border-dashed border-slate-200 px-4 py-3 text-xs text-slate-500">
         <Sparkles className="size-3.5" /> AI suggestions are turned off on this server.
       </div>
     );
   }
 
   return (
-    <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-brand-50 via-violet-50 to-fuchsia-50 p-[1px]">
-      <div className="rounded-[11px] bg-white/80 p-4 backdrop-blur">
+    <div className="rounded-lg border border-slate-200 bg-slate-50/70">
+      <div className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-brand-500 to-fuchsia-500 text-white shadow-sm">
+            <span className="grid size-8 place-items-center rounded-md bg-brand-700 text-white">
               <Sparkles className="size-4" />
             </span>
             <div className="leading-tight">
@@ -118,9 +118,9 @@ function AiSuggest({
               transition={ease}
               className="overflow-hidden"
             >
-              <div className="mt-4 rounded-lg border border-violet-100 bg-white p-3">
+              <div className="mt-4 rounded-lg border border-slate-200 bg-white p-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
                     {(() => {
                       const Icon = CATEGORY_ICON[suggestion.category];
                       return <Icon className="size-3" />;
@@ -263,7 +263,7 @@ export function NewTicketPage() {
                   <label
                     key={p}
                     className={cx(
-                      "relative cursor-pointer rounded-xl p-3 ring-1 transition-colors ring-inset",
+                      "relative cursor-pointer rounded-lg p-3 ring-1 transition-colors ring-inset",
                       active ? "ring-transparent" : "ring-slate-200 hover:bg-slate-50",
                     )}
                   >
@@ -278,7 +278,7 @@ export function NewTicketPage() {
                     {active && (
                       <motion.span
                         layoutId="priority-pick"
-                        className={cx("absolute inset-0 rounded-xl ring-2 ring-inset", PRIORITY_RING[p])}
+                        className={cx("absolute inset-0 rounded-lg ring-2 ring-inset", PRIORITY_RING[p])}
                         transition={spring}
                       />
                     )}
@@ -302,7 +302,7 @@ export function NewTicketPage() {
                   <label
                     key={c}
                     className={cx(
-                      "relative flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm ring-1 transition-colors ring-inset",
+                      "relative flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm ring-1 transition-colors ring-inset",
                       active ? "ring-transparent" : "ring-slate-200 hover:bg-slate-50",
                     )}
                   >
@@ -317,7 +317,7 @@ export function NewTicketPage() {
                     {active && (
                       <motion.span
                         layoutId="category-pick"
-                        className="absolute inset-0 rounded-xl bg-brand-50 ring-2 ring-brand-400 ring-inset"
+                        className="absolute inset-0 rounded-lg bg-brand-50 ring-2 ring-brand-400 ring-inset"
                         transition={spring}
                       />
                     )}

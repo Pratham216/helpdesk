@@ -48,48 +48,33 @@ function action(from: Status, to: Status): { label: string; icon: ReactNode } {
   return { label: "Close", icon: <Archive className="size-4" /> };
 }
 
-/** Open → In Progress → Resolved → Closed, with an animated progress line. */
+/** Open → In Progress → Resolved → Closed as four segments that fill in. */
 function StatusStepper({ status }: { status: Status }) {
   const current = STATUSES.indexOf(status);
   return (
-    <div className="relative px-2">
-      <div className="absolute top-3.5 right-[12.5%] left-[12.5%] h-0.5 rounded bg-slate-200" />
-      <motion.div
-        className="absolute top-3.5 left-[12.5%] h-0.5 rounded bg-brand-500"
-        initial={false}
-        animate={{ width: `${(current / (STATUSES.length - 1)) * 75}%` }}
-        transition={{ ...ease, duration: 0.5 }}
-      />
-      <ol className="relative grid grid-cols-4">
-        {STATUSES.map((s, i) => {
-          const done = i < current;
-          const active = i === current;
-          return (
-            <li key={s} className="flex flex-col items-center gap-2">
-              <motion.span
+    <ol className="grid grid-cols-4 gap-2">
+      {STATUSES.map((s, i) => {
+        const reached = i <= current;
+        return (
+          <li key={s}>
+            <div className="h-1.5 overflow-hidden rounded-sm bg-slate-100">
+              <motion.div
+                className="h-full bg-brand-600"
                 initial={false}
-                animate={{ scale: active ? 1.1 : 1 }}
-                transition={spring}
-                className={cx(
-                  "relative grid size-7 place-items-center rounded-full text-xs font-semibold ring-4 ring-white transition-colors duration-300",
-                  done && "bg-brand-500 text-white",
-                  active && "bg-brand-600 text-white shadow-lg shadow-brand-600/30",
-                  !done && !active && "bg-slate-100 text-slate-400",
-                )}
-              >
-                {active && status !== "closed" && (
-                  <span className="absolute inset-0 animate-ping rounded-full bg-brand-400 opacity-30" />
-                )}
-                {done ? <Check className="size-3.5" /> : i + 1}
-              </motion.span>
-              <span className={cx("text-xs font-medium", active ? "text-slate-900" : "text-slate-400")}>
+                animate={{ width: reached ? "100%" : "0%" }}
+                transition={{ ...ease, duration: 0.4, delay: reached ? i * 0.08 : 0 }}
+              />
+            </div>
+            <div className="mt-2 flex items-center gap-1.5 text-xs">
+              {i < current && <Check className="size-3.5 text-brand-600" />}
+              <span className={cx("font-medium", i === current ? "text-slate-900" : reached ? "text-slate-600" : "text-slate-400")}>
                 {STATUS_LABEL[s]}
               </span>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -123,15 +108,11 @@ function SlaCard({ t, now }: { t: Ticket; now: number }) {
     headline = `${formatDuration(remaining)} left`;
   }
 
-  const toneClass = {
-    ok: "from-emerald-500 to-teal-500",
-    warn: "from-amber-500 to-orange-500",
-    bad: "from-red-500 to-rose-600",
-  }[tone];
+  const toneClass = { ok: "bg-emerald-600", warn: "bg-amber-500", bad: "bg-red-600" }[tone];
 
   return (
     <Card className="overflow-hidden">
-      <div className={cx("h-1 bg-gradient-to-r", toneClass)} />
+      <div className={cx("h-1", toneClass)} />
       <div className="p-5">
         <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-slate-500 uppercase">
           <Timer className="size-3.5" /> Response SLA
@@ -151,9 +132,9 @@ function SlaCard({ t, now }: { t: Ticket; now: number }) {
           {PRIORITY_LABEL[t.priority]} priority · {SLA_HOURS[t.priority]}h target
         </p>
         {waiting && (
-          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-100">
+          <div className="mt-4 h-1.5 overflow-hidden rounded-sm bg-slate-100">
             <motion.div
-              className={cx("h-full rounded-full bg-gradient-to-r", toneClass)}
+              className={cx("h-full", toneClass)}
               initial={{ width: 0 }}
               animate={{ width: `${used * 100}%` }}
               transition={{ ...ease, duration: 0.9 }}
@@ -178,7 +159,7 @@ function AiCard({ t }: { t: Ticket }) {
   return (
     <Card className="p-5">
       <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-slate-500 uppercase">
-        <Sparkles className="size-3.5 text-violet-500" /> AI triage
+        <Sparkles className="size-3.5 text-brand-600" /> AI triage
       </div>
       <p className="mt-2 text-sm text-slate-700">
         Suggested <span className="font-medium">{CATEGORY_LABEL[s.category]}</span> ·{" "}
@@ -197,12 +178,12 @@ function DetailSkeleton() {
       <div className="space-y-4">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="h-8 w-3/4" />
-        <Skeleton className="h-40 w-full rounded-xl" />
-        <Skeleton className="h-32 w-full rounded-xl" />
+        <Skeleton className="h-40 w-full rounded-lg" />
+        <Skeleton className="h-32 w-full rounded-lg" />
       </div>
       <div className="space-y-4">
-        <Skeleton className="h-48 w-full rounded-xl" />
-        <Skeleton className="h-56 w-full rounded-xl" />
+        <Skeleton className="h-48 w-full rounded-lg" />
+        <Skeleton className="h-56 w-full rounded-lg" />
       </div>
     </div>
   );
@@ -256,7 +237,7 @@ export function TicketDetailPage() {
     const notFound = ticket.error instanceof ApiError && ticket.error.status === 404;
     return (
       <Card className="mx-auto mt-10 max-w-md p-8 text-center">
-        <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-slate-100 text-slate-400">
+        <div className="mx-auto grid size-12 place-items-center rounded-lg bg-slate-100 text-slate-400">
           <SearchX className="size-6" />
         </div>
         <h1 className="mt-4 text-base font-semibold">
@@ -297,7 +278,7 @@ export function TicketDetailPage() {
               <StatusBadge status={t.status} />
               <PriorityBadge priority={t.priority} />
               <SlaBadge sla={t.sla} priority={t.priority} now={now} showBar={false} />
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
                 <CategoryIcon className="size-3" /> {CATEGORY_LABEL[t.category]}
               </span>
             </div>
@@ -383,7 +364,7 @@ export function TicketDetailPage() {
             <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-slate-500 uppercase">
               <History className="size-3.5" /> Status history
             </div>
-            <ol className="relative mt-4 space-y-4 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-slate-200">
+            <ol className="relative mt-4 space-y-4 before:absolute before:top-2 before:bottom-2 before:left-[5.5px] before:w-px before:bg-slate-200">
               <AnimatePresence initial={false}>
                 {history.map((h, i) => (
                   <motion.li
@@ -396,8 +377,8 @@ export function TicketDetailPage() {
                   >
                     <span
                       className={cx(
-                        "absolute top-1.5 left-0 size-[11px] rounded-full ring-4 ring-white",
-                        i === 0 ? "bg-brand-500" : "bg-slate-300",
+                        "absolute top-1.5 left-0.5 size-2 rounded-[2px] ring-4 ring-white",
+                        i === 0 ? "bg-brand-600" : "bg-slate-300",
                       )}
                     />
                     <div className="text-slate-900">

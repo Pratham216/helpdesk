@@ -12,9 +12,9 @@ import { useCountUp } from "../lib/useCountUp";
 
 const TONES = {
   slate: { icon: "bg-slate-100 text-slate-600", value: "text-slate-900" },
-  sky: { icon: "bg-sky-50 text-sky-600", value: "text-slate-900" },
+  sky: { icon: "bg-sky-50 text-sky-700", value: "text-slate-900" },
   red: { icon: "bg-red-50 text-red-600", value: "text-red-600" },
-  emerald: { icon: "bg-emerald-50 text-emerald-600", value: "text-slate-900" },
+  emerald: { icon: "bg-emerald-50 text-emerald-700", value: "text-slate-900" },
 };
 
 function StatCard({
@@ -38,7 +38,7 @@ function StatCard({
     <motion.div variants={itemVariants} whileHover={{ y: -3 }} transition={{ type: "spring", stiffness: 400, damping: 25 }}>
       <Link
         to={to}
-        className="group block rounded-xl border border-slate-200/80 bg-white p-5 shadow-card transition-shadow hover:shadow-lift"
+        className="group block rounded-lg border border-slate-200/80 bg-white p-5 shadow-card transition-shadow hover:shadow-lift"
       >
         <div className="flex items-center justify-between">
           <span className={cx("grid size-9 place-items-center rounded-lg", t.icon)}>{icon}</span>
@@ -52,37 +52,37 @@ function StatCard({
   );
 }
 
-/** Ring showing the share of tickets that met their SLA. */
-function ComplianceRing({ percent }: { percent: number }) {
+/** Share of tickets that met their SLA, as a big number and a split bar. */
+function Compliance({ total, breached }: { total: number; breached: number }) {
+  const percent = total ? Math.round(((total - breached) / total) * 100) : 100;
   const display = useCountUp(percent);
-  const r = 52;
-  const c = 2 * Math.PI * r;
-  const color = percent >= 90 ? "#10b981" : percent >= 70 ? "#f59e0b" : "#ef4444";
+  const tone = percent >= 90 ? "text-emerald-700" : percent >= 70 ? "text-amber-600" : "text-red-600";
   return (
-    <div className="relative size-36">
-      <svg viewBox="0 0 120 120" className="size-full -rotate-90">
-        <circle cx="60" cy="60" r={r} fill="none" stroke="#f1f5f9" strokeWidth="10" />
-        <motion.circle
-          cx="60"
-          cy="60"
-          r={r}
-          fill="none"
-          stroke={color}
-          strokeWidth="10"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          initial={{ strokeDashoffset: c }}
-          animate={{ strokeDashoffset: c * (1 - percent / 100) }}
-          transition={{ ...ease, duration: 1.1 }}
+    <Card className="p-6">
+      <p className="text-sm font-medium text-slate-900">SLA compliance</p>
+      <p className={cx("mt-3 text-5xl font-semibold tracking-tight tabular-nums", tone)}>{display}%</p>
+      <p className="mt-1 text-sm text-slate-500">
+        {total - breached} of {total} tickets got a response on time.
+      </p>
+      <div className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-sm">
+        <motion.div
+          className="bg-emerald-600"
+          initial={{ width: 0 }}
+          animate={{ width: `${percent}%` }}
+          transition={{ ...ease, duration: 0.9 }}
         />
-      </svg>
-      <div className="absolute inset-0 grid place-items-center text-center">
-        <div>
-          <div className="text-3xl font-semibold tracking-tight tabular-nums">{display}%</div>
-          <div className="text-xs text-slate-500">within SLA</div>
-        </div>
+        <motion.div
+          className="bg-red-500"
+          initial={{ width: 0 }}
+          animate={{ width: `${100 - percent}%` }}
+          transition={{ ...ease, duration: 0.9 }}
+        />
       </div>
-    </div>
+      <div className="mt-2 flex justify-between text-xs text-slate-500">
+        <span>On time</span>
+        <span>Breached</span>
+      </div>
+    </Card>
   );
 }
 
@@ -92,10 +92,10 @@ function SummarySkeleton() {
       <Skeleton className="h-8 w-48" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-36 rounded-xl" />
+          <Skeleton key={i} className="h-36 rounded-lg" />
         ))}
       </div>
-      <Skeleton className="h-64 rounded-xl" />
+      <Skeleton className="h-64 rounded-lg" />
     </div>
   );
 }
@@ -107,7 +107,6 @@ export function AdminSummaryPage() {
   if (summary.isError) return <p className="text-sm text-red-600">{summary.error.message}</p>;
 
   const { counts, byPriority, organization, generatedAt } = summary.data;
-  const compliance = counts.total ? Math.round(((counts.total - counts.breached) / counts.total) * 100) : 100;
 
   return (
     <div>
@@ -139,14 +138,8 @@ export function AdminSummaryPage() {
         <StatCard label="Resolved" value={counts.resolved} hint="Resolved + Closed" to="/tickets" icon={<CircleCheck className="size-4" />} tone="emerald" />
       </motion.div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[280px_1fr]">
-        <Card className="flex flex-col items-center justify-center p-6 text-center">
-          <ComplianceRing percent={compliance} />
-          <p className="mt-4 text-sm font-medium text-slate-900">SLA compliance</p>
-          <p className="mt-1 text-xs text-slate-500">
-            {counts.total - counts.breached} of {counts.total} tickets got a response on time.
-          </p>
-        </Card>
+      <div className="mt-6 grid gap-6 lg:grid-cols-[300px_1fr]">
+        <Compliance total={counts.total} breached={counts.breached} />
 
         <Card className="overflow-hidden">
           <div className="border-b border-slate-100 px-5 py-4">
@@ -191,9 +184,9 @@ export function AdminSummaryPage() {
                       </td>
                       <td className="px-5 py-3">
                         <div className="flex items-center gap-2">
-                          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                          <div className="h-1.5 flex-1 overflow-hidden rounded-sm bg-slate-100">
                             <motion.div
-                              className="h-full rounded-full bg-red-500"
+                              className="h-full bg-red-500"
                               initial={{ width: 0 }}
                               animate={{ width: `${rate * 100}%` }}
                               transition={{ ...ease, duration: 0.8, delay: 0.25 + i * 0.05 }}

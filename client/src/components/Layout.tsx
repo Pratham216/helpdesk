@@ -44,7 +44,7 @@ export function Layout() {
   ];
 
   return (
-    <div className="app-backdrop min-h-screen">
+    <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/75 backdrop-blur-lg">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
           <Link to="/tickets" className="flex shrink-0 items-center gap-2.5">

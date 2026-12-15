@@ -53,7 +53,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, x: 24, transition: { duration: 0.15 } }}
               transition={{ type: "spring", stiffness: 500, damping: 34 }}
-              className="pointer-events-auto flex items-center gap-2.5 rounded-xl bg-slate-900 py-2.5 pr-2 pl-3.5 text-sm text-white shadow-pop"
+              className="pointer-events-auto flex items-center gap-2.5 rounded-lg bg-slate-900 py-2.5 pr-2 pl-3.5 text-sm text-white shadow-pop"
             >
               {ICON[t.tone]}
               <span>{t.message}</span>

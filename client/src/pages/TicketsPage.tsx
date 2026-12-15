@@ -59,9 +59,9 @@ function SkeletonRows() {
             <Skeleton className="h-4 w-2/5" />
             <Skeleton className="h-3 w-1/4" />
           </div>
-          <Skeleton className="h-5 w-16 rounded-full" />
-          <Skeleton className="h-5 w-20 rounded-full" />
-          <Skeleton className="hidden h-5 w-24 rounded-full md:block" />
+          <Skeleton className="h-5 w-16 rounded-md" />
+          <Skeleton className="h-5 w-20 rounded-md" />
+          <Skeleton className="hidden h-5 w-24 rounded-md md:block" />
         </div>
       ))}
     </div>
@@ -167,7 +167,7 @@ export function TicketsPage() {
 
       {/* Status tabs */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-200/50 p-1" role="tablist" aria-label="Status">
+        <div className="inline-flex max-w-full overflow-x-auto rounded-lg bg-slate-200/50 p-1" role="tablist" aria-label="Status">
           {STATUS_TABS.map((tab) => {
             const active = status === tab.value;
             return (

@@ -26,25 +26,7 @@ const FEATURES = [
 
 function BrandPanel() {
   return (
-    <aside className="relative hidden overflow-hidden bg-slate-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-      {/* Slowly drifting colour blobs */}
-      <motion.div
-        aria-hidden
-        className="absolute -top-32 -left-24 size-[28rem] rounded-full bg-brand-600/40 blur-3xl"
-        animate={{ x: [0, 40, 0], y: [0, 30, 0] }}
-        transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
-      />
-      <motion.div
-        aria-hidden
-        className="absolute -right-24 -bottom-32 size-[26rem] rounded-full bg-fuchsia-600/25 blur-3xl"
-        animate={{ x: [0, -30, 0], y: [0, -40, 0] }}
-        transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
-      />
-      <div
-        aria-hidden
-        className="absolute inset-0 opacity-[0.07] [background-image:linear-gradient(to_right,white_1px,transparent_1px),linear-gradient(to_bottom,white_1px,transparent_1px)] [background-size:40px_40px]"
-      />
-
+    <aside className="relative hidden overflow-hidden bg-slate-900 p-12 text-white lg:flex lg:flex-col lg:justify-between">
       <div className="relative flex items-center gap-3">
         <Logo className="size-9" />
         <span className="text-lg font-semibold">Helpdesk</span>
@@ -53,9 +35,7 @@ function BrandPanel() {
       <motion.div className="relative" variants={listVariants} initial="initial" animate="enter">
         <motion.h2 variants={itemVariants} className="max-w-md text-4xl leading-tight font-semibold tracking-tight">
           Support for every team,{" "}
-          <span className="bg-gradient-to-r from-brand-300 to-fuchsia-300 bg-clip-text text-transparent">
-            kept apart.
-          </span>
+<span className="text-brand-300">kept apart.</span>
         </motion.h2>
         <motion.p variants={itemVariants} className="mt-4 max-w-md text-slate-400">
           A multi-organisation helpdesk with role-based access, SLA tracking and AI-assisted triage.
@@ -63,8 +43,8 @@ function BrandPanel() {
         <ul className="mt-10 space-y-5">
           {FEATURES.map(({ icon: Icon, title, text }) => (
             <motion.li key={title} variants={itemVariants} className="flex gap-4">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15">
-                <Icon className="size-5 text-brand-200" />
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-white/5 ring-1 ring-white/10">
+                <Icon className="size-5 text-brand-300" />
               </span>
               <span>
                 <span className="block font-medium">{title}</span>
@@ -111,7 +91,7 @@ export function LoginPage() {
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
       <BrandPanel />
 
-      <main className="app-backdrop flex items-center justify-center px-4 py-12 sm:px-8">
+      <main className="flex items-center justify-center px-4 py-12 sm:px-8">
         <motion.div
           className="w-full max-w-md"
           initial={{ opacity: 0, y: 16 }}
@@ -210,7 +190,7 @@ export function LoginPage() {
                       setPassword(DEMO_PASSWORD);
                     }}
                     className={cx(
-                      "flex items-center gap-2.5 rounded-xl bg-white p-2.5 text-left shadow-card ring-1 transition-shadow ring-inset hover:shadow-lift",
+                      "flex items-center gap-2.5 rounded-lg bg-white p-2.5 text-left shadow-card ring-1 transition-shadow ring-inset hover:shadow-lift",
                       selected ? "ring-2 ring-brand-500" : "ring-slate-200",
                     )}
                   >

@@ -11,12 +11,12 @@ type Size = "sm" | "md";
 
 const VARIANT: Record<Variant, string> = {
   primary:
-    "bg-brand-600 text-white shadow-sm shadow-brand-600/20 hover:bg-brand-700 disabled:bg-brand-400",
+    "bg-brand-700 text-white shadow-sm hover:bg-brand-800 disabled:bg-brand-400",
   secondary:
     "bg-white text-slate-700 ring-1 ring-inset ring-slate-200 shadow-card hover:bg-slate-50 hover:text-slate-900",
   ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
   danger: "bg-white text-red-600 ring-1 ring-inset ring-red-200 hover:bg-red-50",
-  ai: "text-white shadow-sm shadow-fuchsia-500/20 bg-gradient-to-r from-brand-600 via-violet-600 to-fuchsia-600 hover:brightness-110",
+  ai: "bg-slate-900 text-white shadow-sm hover:bg-slate-800",
 };
 
 const SIZE: Record<Size, string> = {
@@ -50,12 +50,12 @@ export function Avatar({ name, className }: { name: string; className?: string }
     .slice(0, 2)
     .toUpperCase();
   // Stable colour per name.
-  const hues = ["from-brand-500 to-violet-500", "from-sky-500 to-cyan-500", "from-emerald-500 to-teal-500", "from-amber-500 to-orange-500", "from-fuchsia-500 to-pink-500"];
+  const hues = ["bg-brand-700", "bg-sky-700", "bg-slate-700", "bg-amber-700", "bg-rose-700"];
   const hue = hues[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % hues.length];
   return (
     <span
       className={cx(
-        "inline-grid shrink-0 place-items-center rounded-full bg-gradient-to-br text-[11px] font-semibold text-white",
+        "inline-grid shrink-0 place-items-center rounded-md text-[11px] font-semibold text-white",
         hue,
         className ?? "size-8",
       )}
@@ -94,7 +94,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <div className={cx("rounded-xl border border-slate-200/80 bg-white shadow-card", className)}>{children}</div>
+    <div className={cx("rounded-lg border border-slate-200/80 bg-white shadow-card", className)}>{children}</div>
   );
 }
 
@@ -144,7 +144,7 @@ export function EmptyState({
       animate={{ opacity: 1, scale: 1 }}
       className="flex flex-col items-center px-6 py-14 text-center"
     >
-      <div className="grid size-12 place-items-center rounded-2xl bg-slate-100 text-slate-400">{icon}</div>
+      <div className="grid size-12 place-items-center rounded-lg bg-slate-100 text-slate-400">{icon}</div>
       <p className="mt-4 text-sm font-semibold text-slate-900">{title}</p>
       {description && <p className="mt-1 max-w-sm text-sm text-slate-500">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
