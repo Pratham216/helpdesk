@@ -7,7 +7,8 @@
     "dev": "turbo dev",
     "build": "turbo build",
     "test": "turbo test",
-    "check-types": "turbo check-types"
+    "check-types": "turbo check-types",
+    "seed": "pnpm --filter server seed"
   },
   "packageManager": "pnpm@12.18.0",
   "engines": {

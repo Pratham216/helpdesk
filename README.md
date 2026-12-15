@@ -14,9 +14,12 @@ Agents create and work tickets; Admins also delete tickets and see an SLA summar
 
 ## Setup
 
+Needs Node 24+, pnpm, and a MongoDB (local `mongod` or a MongoDB Atlas URI).
+
 ```bash
 pnpm install
-cp server/.env.example server/.env   # then fill in values
+cp server/.env.example server/.env   # then fill in MONGODB_URI and JWT_SECRET
+pnpm seed                            # creates the demo organisations and accounts
 pnpm dev                             # API on :4000, client on :5173
 ```
 
@@ -26,9 +29,19 @@ pnpm dev                             # API on :4000, client on :5173
 pnpm test
 ```
 
+Tests use an in-memory MongoDB (`mongodb-memory-server`), so no database setup is
+needed. The first run downloads a MongoDB binary.
+
 ## Test accounts
 
-_To be added with the seed script._
+Synthetic accounts created by `pnpm seed`. Password for all: `Helpdesk@2026`
+
+| Organisation   | Role  | Email                   |
+| -------------- | ----- | ----------------------- |
+| Organisation A | Admin | `admin.a@helpdesk.test` |
+| Organisation A | Agent | `agent.a@helpdesk.test` |
+| Organisation B | Admin | `admin.b@helpdesk.test` |
+| Organisation B | Agent | `agent.b@helpdesk.test` |
 
 ## Architecture
 
