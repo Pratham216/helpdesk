@@ -75,6 +75,21 @@ client/  React SPA (Vite)  ──/api──►  server/  Express API  ──► 
 | `models/` | Mongoose models: Organization, User, Ticket |
 | `db/` | Connection and synthetic seed data |
 
+**Client layout** (`client/src`)
+
+| Path | Purpose |
+| --- | --- |
+| `lib/api.ts` | Typed fetch wrapper for the API; errors carry the HTTP status |
+| `lib/auth.tsx` | `useMe`, `RequireAuth` (redirects to login), `RequireAdmin` |
+| `pages/LoginPage.tsx` | Sign-in, with one-click demo accounts |
+| `pages/TicketsPage.tsx` | List with search, filters (kept in the URL) and live SLA badges |
+| `pages/TicketDetailPage.tsx` | Status actions, history, Admin-only delete |
+| `pages/NewTicketPage.tsx` | Create a ticket |
+| `pages/AdminSummaryPage.tsx` | Open / breached / resolved counts, by priority |
+
+The client only hides what a user can't do (for example the Delete button for
+Agents). Every rule is enforced by the API.
+
 **How organisations are kept apart**
 
 - The session cookie holds only the user id. On every request the user, with
