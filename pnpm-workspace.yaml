@@ -5,3 +5,5 @@ packages:
 
 allowBuilds:
   esbuild: true
+  # Its install script downloads MongoDB; tests fetch it on first run instead.
+  mongodb-memory-server: false
