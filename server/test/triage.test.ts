@@ -22,13 +22,19 @@ function fakeFetch(...responses: Array<{ status: number; body?: unknown } | Erro
 }
 
 const input = { subject: "VPN down for dispatch team", description: "Nobody can connect." };
-const good = JSON.stringify({ category: "network", priority: "high", reason: "Whole team blocked." });
+const goodValue = {
+  category: "network",
+  priority: "high",
+  reason: "Whole team blocked.",
+  description: "The VPN is down for the dispatch team and nobody can connect.",
+};
+const good = JSON.stringify(goodValue);
 
 describe("Gemini suggester", () => {
   it("returns a validated suggestion and sends the key in a header, not the URL", async () => {
     const fetchImpl = fakeFetch({ status: 200, body: interaction(good) });
     const suggest = createGeminiSuggester({ apiKey: "test-key", fetchImpl });
-    expect(await suggest(input)).toEqual({ category: "network", priority: "high", reason: "Whole team blocked." });
+    expect(await suggest(input)).toEqual(goodValue);
 
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).not.toContain("test-key");
@@ -51,8 +57,9 @@ describe("Gemini suggester", () => {
       fakeFetch({ status: 401, body: { error: "bad key" } }),
       fakeFetch(new Error("network down")),
       fakeFetch({ status: 200, body: interaction("not json") }),
-      fakeFetch({ status: 200, body: interaction(JSON.stringify({ category: "network", priority: "urgent", reason: "x" })) }),
+      fakeFetch({ status: 200, body: interaction(JSON.stringify({ ...goodValue, priority: "urgent" })) }),
       fakeFetch({ status: 200, body: interaction(good, "failed") }),
+      fakeFetch({ status: 200, body: interaction(JSON.stringify({ ...goodValue, description: "" })) }),
     ];
     for (const fetchImpl of cases) {
       const suggest = createGeminiSuggester({ apiKey: "k", fetchImpl, retryDelayMs: 1 });
@@ -71,7 +78,12 @@ describe("POST /api/tickets/suggest", () => {
 
   beforeAll(async () => {
     await seedOrgsAndUsers();
-    suggester = vi.fn<Suggester>(async () => ({ category: "network", priority: "high", reason: "Team blocked." }));
+    suggester = vi.fn<Suggester>(async () => ({
+      category: "network",
+      priority: "high",
+      reason: "Team blocked.",
+      description: "The VPN is down for the dispatch team.",
+    }));
     app = createApp({ jwtSecret: TEST_JWT_SECRET, secureCookies: false, suggester: suggester as unknown as Suggester });
   });
 
@@ -84,7 +96,12 @@ describe("POST /api/tickets/suggest", () => {
     const agent = await signedInAs(app, "agent.a@helpdesk.test");
     const res = await agent.post("/api/tickets/suggest").send(input);
     expect(res.status).toBe(200);
-    expect(res.body.suggestion).toEqual({ category: "network", priority: "high", reason: "Team blocked." });
+    expect(res.body.suggestion).toEqual({
+      category: "network",
+      priority: "high",
+      reason: "Team blocked.",
+      description: "The VPN is down for the dispatch team.",
+    });
     expect((await agent.get("/api/auth/me")).body.features).toEqual({ aiTriage: true });
   });
 

@@ -5,6 +5,7 @@ export const triageSchema = z.object({
   category: z.enum(CATEGORIES),
   priority: z.enum(PRIORITIES),
   reason: z.string().trim().min(1).max(300),
+  description: z.string().trim().min(1).max(1000),
 });
 
 export type TriageSuggestion = z.infer<typeof triageSchema>;
@@ -18,6 +19,10 @@ export type Suggester = (input: TriageInput) => Promise<TriageSuggestion | null>
 
 const SYSTEM_INSTRUCTION = `You triage tickets for an internal IT helpdesk.
 Pick exactly one category and one priority for the ticket, and give a one-sentence reason.
+Also write "description": a clear ticket description of 1-3 short sentences, in plain
+English, written as the person reporting the problem. Use only facts from the ticket;
+do not invent names, numbers, error codes or times. If the ticket already has a good
+description, tidy it up without changing its meaning.
 
 Categories: hardware (devices, printers, peripherals), software (apps, crashes, installs),
 network (Wi-Fi, VPN, connectivity), access (logins, passwords, permissions),
@@ -37,8 +42,9 @@ const RESPONSE_SCHEMA = {
     category: { type: "string", enum: [...CATEGORIES] },
     priority: { type: "string", enum: [...PRIORITIES] },
     reason: { type: "string" },
+    description: { type: "string" },
   },
-  required: ["category", "priority", "reason"],
+  required: ["category", "priority", "reason", "description"],
 };
 
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
@@ -69,7 +75,7 @@ export function createGeminiSuggester({
       model,
       system_instruction: SYSTEM_INSTRUCTION,
       input: `Subject: ${subject.slice(0, 200)}\nDescription: ${description.slice(0, 2000)}`,
-      generation_config: { thinking_level: "minimal", temperature: 0, max_output_tokens: 200 },
+      generation_config: { thinking_level: "minimal", temperature: 0, max_output_tokens: 400 },
       response_format: { type: "text", mime_type: "application/json", schema: RESPONSE_SCHEMA },
       store: false,
     });

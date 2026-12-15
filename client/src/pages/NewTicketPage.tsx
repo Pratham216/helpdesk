@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, CircleAlert, Clock, Sparkles, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PriorityBadge } from "../components/Badges";
 import { CATEGORY_ICON } from "../components/CategoryIcon";
@@ -118,41 +118,39 @@ function AiSuggest({
               transition={ease}
               className="overflow-hidden"
             >
-              <div className="mt-4 rounded-lg border border-slate-200 bg-white p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                    {(() => {
-                      const Icon = CATEGORY_ICON[suggestion.category];
-                      return <Icon className="size-3" />;
-                    })()}
-                    {CATEGORY_LABEL[suggestion.category]}
+              {applied === suggestion ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                  <Check className="size-4 text-emerald-600" />
+                  <span>
+                    Applied <span className="font-medium text-slate-900">{CATEGORY_LABEL[suggestion.category]}</span>{" "}
+                    · <span className="font-medium text-slate-900">{PRIORITY_LABEL[suggestion.priority]}</span> and filled
+                    in the description. Edit anything below.
                   </span>
-                  <PriorityBadge priority={suggestion.priority} />
                 </div>
-                <p className="mt-2 text-sm text-slate-600">{suggestion.reason}</p>
-                <div className="mt-3 flex items-center gap-2">
-                  {applied &&
-                  applied.category === suggestion.category &&
-                  applied.priority === suggestion.priority ? (
-                    <motion.span
-                      initial={{ scale: 0.8, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600"
-                    >
-                      <Check className="size-3.5" /> Applied. You can still change it below.
-                    </motion.span>
-                  ) : (
-                    <>
-                      <Button size="sm" variant="primary" icon={<Check className="size-3.5" />} onClick={() => onApply(suggestion)}>
-                        Apply
-                      </Button>
-                      <Button size="sm" variant="ghost" icon={<X className="size-3.5" />} onClick={() => setSuggestion(null)}>
-                        Dismiss
-                      </Button>
-                    </>
-                  )}
+              ) : (
+                <div className="mt-4 rounded-lg border border-slate-200 bg-white p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                      {(() => {
+                        const Icon = CATEGORY_ICON[suggestion.category];
+                        return <Icon className="size-3" />;
+                      })()}
+                      {CATEGORY_LABEL[suggestion.category]}
+                    </span>
+                    <PriorityBadge priority={suggestion.priority} />
+                  </div>
+                  <p className="mt-2 text-sm text-slate-600">{suggestion.reason}</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <Button size="sm" variant="primary" icon={<Check className="size-3.5" />} onClick={() => onApply(suggestion)}>
+                      Apply
+                    </Button>
+                    <Button size="sm" variant="ghost" icon={<X className="size-3.5" />} onClick={() => setSuggestion(null)}>
+                      Dismiss
+                    </Button>
+                    <span className="text-xs text-slate-400">Fills priority, category and description.</span>
+                  </div>
                 </div>
-              </div>
+              )}
             </motion.div>
           ) : null}
         </AnimatePresence>
@@ -175,6 +173,15 @@ export function NewTicketPage() {
     aiSuggestion: null,
   });
   const [applied, setApplied] = useState<TriageSuggestion | null>(null);
+  const [descFlash, setDescFlash] = useState(0);
+  // Briefly highlight the description box after the AI fills it.
+  const [flashOn, setFlashOn] = useState(false);
+  useEffect(() => {
+    if (!descFlash) return;
+    setFlashOn(true);
+    const id = setTimeout(() => setFlashOn(false), 1200);
+    return () => clearTimeout(id);
+  }, [descFlash]);
   const update = <K extends keyof NewTicket>(key: K, value: NewTicket[K]) => setForm((f) => ({ ...f, [key]: value }));
 
   const create = useMutation({
@@ -194,9 +201,11 @@ export function NewTicketPage() {
       ...f,
       category: s.category,
       priority: s.priority,
+      description: s.description.slice(0, 5000),
       // Keep what the AI said, so it can be compared with the final choice.
       aiSuggestion: { category: s.category, priority: s.priority },
     }));
+    setDescFlash((n) => n + 1);
     toast("AI suggestion applied", "info");
   };
 
@@ -242,7 +251,7 @@ export function NewTicketPage() {
               value={form.description}
               onChange={(e) => update("description", e.target.value)}
               placeholder="What happened, who is affected, any error messages"
-              className={textareaClass}
+              className={cx(textareaClass, "transition-shadow duration-700", descFlash > 0 && flashOn && "ring-2 ring-brand-500 bg-brand-50/40")}
             />
           </label>
 

@@ -68,4 +68,5 @@ export interface TriageSuggestion {
   category: Category;
   priority: Priority;
   reason: string;
+  description: string;
 }
