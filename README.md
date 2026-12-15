@@ -44,6 +44,31 @@ What the tests cover (`server/test`):
 Tests use an in-memory MongoDB (`mongodb-memory-server`), so no database setup is
 needed. The first run downloads a MongoDB binary.
 
+## Deploy (Render + MongoDB Atlas)
+
+In production one Node service serves both the API and the built client, so
+they share an origin: no CORS, and the session cookie stays first-party.
+`render.yaml` describes the service.
+
+1. **Database:** create a free MongoDB Atlas cluster, add a database user,
+   and allow network access from `0.0.0.0/0` (Render's free plan has no fixed
+   IP). Copy the connection string and add the database name, e.g.
+   `mongodb+srv://USER:PASSWORD@cluster0.xxxx.mongodb.net/helpdesk`.
+2. **Seed it** from your machine:
+   ```bash
+   MONGODB_URI="mongodb+srv://..." pnpm seed
+   ```
+3. **Render:** New → Blueprint → pick this repository. Paste `MONGODB_URI`
+   when asked; Render generates `JWT_SECRET`. `OPENAI_API_KEY` is optional.
+4. Open the service URL and sign in with a test account below.
+
+Build: `pnpm install --prod=false && pnpm build` · Start: `node server/dist/index.js`
+· Health check: `GET /api/health`.
+
+Production mode sends cookies only over HTTPS and sets HSTS, so run it behind
+HTTPS (Render does this). On the free plan the service sleeps after 15 idle
+minutes, and the first request then takes up to a minute.
+
 ## Test accounts
 
 Synthetic accounts created by `pnpm seed`. Password for all: `Helpdesk@2026`
