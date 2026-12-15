@@ -1,4 +1,4 @@
-import type { Me, NewTicket, Status, Summary, Ticket, TicketFilters } from "./types";
+import type { Me, NewTicket, Status, Summary, Ticket, TicketFilters, TriageSuggestion } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -50,6 +50,8 @@ export const api = {
     return request<{ tickets: Ticket[] }>(`/tickets${qs ? `?${qs}` : ""}`);
   },
   getTicket: (id: string) => request<{ ticket: Ticket }>(`/tickets/${encodeURIComponent(id)}`),
+  suggestTriage: (subject: string, description: string) =>
+    request<{ suggestion: TriageSuggestion }>("/tickets/suggest", json("POST", { subject, description })),
   createTicket: (data: NewTicket) => request<{ ticket: Ticket }>("/tickets", json("POST", data)),
   setStatus: (id: string, status: Status) =>
     request<{ ticket: Ticket }>(`/tickets/${encodeURIComponent(id)}/status`, json("PATCH", { status })),

@@ -60,7 +60,7 @@ export interface GeminiOptions {
 export function createGeminiSuggester({
   apiKey,
   model = "gemini-3.5-flash-lite",
-  timeoutMs = 10_000,
+  timeoutMs = 15_000,
   fetchImpl = fetch,
   retryDelayMs = 500,
 }: GeminiOptions): Suggester {

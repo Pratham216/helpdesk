@@ -23,6 +23,17 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   other: "Other",
 };
 
+export const SLA_HOURS: Record<Priority, number> = { critical: 2, high: 8, medium: 24, low: 72 };
+
+export function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .map((p) => p[0] ?? "")
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
+
 /** "2h 15m", "3d 4h", "45m" */
 export function formatDuration(ms: number): string {
   const totalMinutes = Math.max(0, Math.round(Math.abs(ms) / 60_000));
