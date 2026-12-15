@@ -1,0 +1,19 @@
+{
+  "name": "helpdesk",
+  "version": "0.1.0",
+  "description": "Multi-organisation support helpdesk",
+  "private": true,
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "test": "turbo test",
+    "check-types": "turbo check-types"
+  },
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "turbo": "^2.10.12"
+  }
+}
