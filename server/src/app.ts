@@ -2,14 +2,19 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
+import { requireAuth } from "./middleware/auth.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
+import { createAuthRouter } from "./routes/auth.js";
 import { healthRouter } from "./routes/health.js";
 
 export interface AppOptions {
   corsOrigin: string;
+  jwtSecret: string;
+  /** Send cookies only over HTTPS. True in production. */
+  secureCookies: boolean;
 }
 
-export function createApp({ corsOrigin }: AppOptions) {
+export function createApp({ corsOrigin, jwtSecret, secureCookies }: AppOptions) {
   const app = express();
 
   app.disable("x-powered-by");
@@ -19,7 +24,12 @@ export function createApp({ corsOrigin }: AppOptions) {
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
 
+  // Public routes: health check, login and logout only.
   app.use("/api/health", healthRouter);
+  app.use("/api/auth", createAuthRouter({ jwtSecret, secureCookies }));
+
+  // Everything else under /api requires a signed-in user.
+  app.use("/api", requireAuth(jwtSecret));
 
   app.use(notFound);
   app.use(errorHandler);
