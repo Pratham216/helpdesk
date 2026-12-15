@@ -8,7 +8,8 @@
     "build": "turbo build",
     "test": "turbo test",
     "check-types": "turbo check-types",
-    "seed": "pnpm --filter server seed"
+    "seed": "pnpm --filter server seed",
+    "start": "node server/dist/index.js"
   },
   "packageManager": "pnpm@12.18.0",
   "engines": {
