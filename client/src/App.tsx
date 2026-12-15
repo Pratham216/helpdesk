@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { RequireAuth } from "./lib/auth";
 import { LoginPage } from "./pages/LoginPage";
+import { TicketsPage } from "./pages/TicketsPage";
 
 export function App() {
   return (
@@ -14,7 +15,7 @@ export function App() {
           </RequireAuth>
         }
       >
-        <Route path="/tickets" element={<p className="text-sm text-slate-500">Tickets coming next.</p>} />
+        <Route path="/tickets" element={<TicketsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/tickets" replace />} />
     </Routes>
