@@ -6,6 +6,7 @@ import express from "express";
 import helmet from "helmet";
 import { requireAuth } from "./middleware/auth.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
+import type { Suggester } from "./ai/triage.js";
 import { createAdminRouter } from "./routes/admin.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { healthRouter } from "./routes/health.js";
@@ -19,9 +20,11 @@ export interface AppOptions {
   secureCookies: boolean;
   /** Folder with the built client. When set, the app serves it, so client and API share one origin. */
   clientDir?: string;
+  /** AI triage suggester. When absent, the feature is reported as off. */
+  suggester?: Suggester;
 }
 
-export function createApp({ corsOrigin, jwtSecret, secureCookies, clientDir }: AppOptions) {
+export function createApp({ corsOrigin, jwtSecret, secureCookies, clientDir, suggester }: AppOptions) {
   const app = express();
 
   app.disable("x-powered-by");
@@ -35,11 +38,11 @@ export function createApp({ corsOrigin, jwtSecret, secureCookies, clientDir }: A
 
   // Public routes: health check, login and logout only.
   app.use("/api/health", healthRouter);
-  app.use("/api/auth", createAuthRouter({ jwtSecret, secureCookies }));
+  app.use("/api/auth", createAuthRouter({ jwtSecret, secureCookies, aiTriage: Boolean(suggester) }));
 
   // Everything else under /api requires a signed-in user.
   app.use("/api", requireAuth(jwtSecret));
-  app.use("/api/tickets", createTicketsRouter());
+  app.use("/api/tickets", createTicketsRouter({ suggester }));
   app.use("/api/admin", createAdminRouter());
 
   if (clientDir) serveClient(app, clientDir);

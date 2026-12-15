@@ -10,7 +10,9 @@ const envSchema = z.object({
   CORS_ORIGIN: z.string().optional(),
   // Built client to serve. Defaults to ../client/dist in production.
   CLIENT_DIST_DIR: z.string().optional(),
-  OPENAI_API_KEY: z.string().optional(),
+  // Optional: enables AI category/priority suggestions (Gemini Interactions API).
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

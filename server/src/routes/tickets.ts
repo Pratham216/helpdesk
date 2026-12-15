@@ -1,6 +1,8 @@
 import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import { isValidObjectId, Types } from "mongoose";
 import { z } from "zod";
+import type { Suggester } from "../ai/triage.js";
 import { responseDueAt, slaState } from "../domain/sla.js";
 import { canTransition, TRANSITIONS } from "../domain/status.js";
 import { requireRole } from "../middleware/auth.js";
@@ -13,8 +15,21 @@ const createSchema = z
     description: z.string().trim().min(1).max(5000),
     priority: z.enum(PRIORITIES),
     category: z.enum(CATEGORIES),
+    // Optional record of what the AI suggested, so it can be compared with the agent's choice.
+    aiSuggestion: z
+      .object({ category: z.enum(CATEGORIES), priority: z.enum(PRIORITIES) })
+      .strict()
+      .nullable()
+      .optional(),
   })
   .strict(); // rejects unknown fields such as orgId or status
+
+const suggestSchema = z
+  .object({
+    subject: z.string().trim().min(3).max(200),
+    description: z.string().trim().max(5000).default(""),
+  })
+  .strict();
 
 const statusSchema = z.object({ status: z.enum(STATUSES) }).strict();
 
@@ -39,6 +54,7 @@ interface TicketLean {
   responseDueAt: Date;
   firstRespondedAt?: Date | null;
   resolvedAt?: Date | null;
+  aiSuggestion?: { category: (typeof CATEGORIES)[number]; priority: (typeof PRIORITIES)[number] } | null;
   createdAt: Date;
   updatedAt: Date;
   statusHistory: {
@@ -67,6 +83,9 @@ function serialize(ticket: TicketLean, now = new Date()) {
     updatedAt: ticket.updatedAt.toISOString(),
     resolvedAt: ticket.resolvedAt?.toISOString() ?? null,
     sla: slaState(ticket, now),
+    aiSuggestion: ticket.aiSuggestion
+      ? { category: ticket.aiSuggestion.category, priority: ticket.aiSuggestion.priority }
+      : null,
     allowedTransitions: TRANSITIONS[ticket.status],
     statusHistory: ticket.statusHistory.map((entry) => ({
       from: entry.from ?? null,
@@ -105,8 +124,31 @@ const POPULATE = [
   { path: "statusHistory.changedBy", select: "name" },
 ];
 
-export function createTicketsRouter() {
+export interface TicketsRouterOptions {
+  suggester?: Suggester;
+}
+
+export function createTicketsRouter({ suggester }: TicketsRouterOptions = {}) {
   const router = Router();
+
+  // Each call costs an AI request, so limit it per signed-in user.
+  const suggestLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 20,
+    keyGenerator: (req) => req.user!.id,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { error: "Too many suggestion requests, try again in a minute" },
+  });
+
+  /** AI suggestion for category and priority. The agent decides whether to use it. */
+  router.post("/suggest", suggestLimiter, async (req, res) => {
+    if (!suggester) throw new HttpError(503, "AI suggestions are not configured");
+    const input = suggestSchema.parse(req.body);
+    const suggestion = await suggester(input);
+    if (!suggestion) throw new HttpError(503, "AI suggestion is unavailable right now, choose manually");
+    res.json({ suggestion });
+  });
 
   router.get("/", async (req, res) => {
     const query = listQuerySchema.parse(req.query);

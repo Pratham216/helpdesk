@@ -42,6 +42,18 @@ const ticketSchema = new Schema(
     firstRespondedAt: { type: Date, default: null },
     resolvedAt: { type: Date, default: null },
     statusHistory: { type: [statusChangeSchema], default: [] },
+    // What the AI suggested when the ticket was created, kept to compare with
+    // what the agent chose. Null when no suggestion was used.
+    aiSuggestion: {
+      type: new Schema(
+        {
+          category: { type: String, enum: CATEGORIES, required: true },
+          priority: { type: String, enum: PRIORITIES, required: true },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
   },
   { timestamps: true },
 );

@@ -19,9 +19,11 @@ const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
 export interface AuthRouterOptions {
   jwtSecret: string;
   secureCookies: boolean;
+  /** Whether AI triage suggestions are available, reported to the client. */
+  aiTriage?: boolean;
 }
 
-export function createAuthRouter({ jwtSecret, secureCookies }: AuthRouterOptions) {
+export function createAuthRouter({ jwtSecret, secureCookies, aiTriage = false }: AuthRouterOptions) {
   const router = Router();
 
   const loginLimiter = rateLimit({
@@ -61,6 +63,7 @@ export function createAuthRouter({ jwtSecret, secureCookies }: AuthRouterOptions
     res.json({
       user: { id: user.id, name: user.name, email: user.email, role: user.role },
       organization: org ? { id: org._id.toString(), name: org.name } : null,
+      features: { aiTriage },
     });
   });
 
