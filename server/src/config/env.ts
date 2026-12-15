@@ -6,7 +6,10 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   MONGODB_URI: z.string().min(1, "MONGODB_URI is required"),
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
-  CORS_ORIGIN: z.string().default("http://localhost:5173"),
+  // Only needed when the client runs on a different origin (not in the one-service deploy).
+  CORS_ORIGIN: z.string().optional(),
+  // Built client to serve. Defaults to ../client/dist in production.
+  CLIENT_DIST_DIR: z.string().optional(),
   OPENAI_API_KEY: z.string().optional(),
 });
 
