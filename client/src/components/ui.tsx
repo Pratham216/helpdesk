@@ -158,7 +158,7 @@ const fieldBase =
 
 export const inputClass = cx(fieldBase, "w-full h-10 px-3");
 /** Compact select sized to its content, for filter bars. */
-export const selectClass = cx(fieldBase, "h-10 pl-3 pr-8");
+export const selectClass = cx(fieldBase, "select-chevron h-10 appearance-none pl-3 pr-10");
 export const textareaClass = cx(fieldBase, "w-full px-3 py-2.5 leading-relaxed");
 
 export function Label({ children, hint }: { children: ReactNode; hint?: ReactNode }) {
