@@ -6,6 +6,7 @@ import { requireAuth } from "./middleware/auth.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { healthRouter } from "./routes/health.js";
+import { createTicketsRouter } from "./routes/tickets.js";
 
 export interface AppOptions {
   corsOrigin: string;
@@ -30,6 +31,7 @@ export function createApp({ corsOrigin, jwtSecret, secureCookies }: AppOptions) 
 
   // Everything else under /api requires a signed-in user.
   app.use("/api", requireAuth(jwtSecret));
+  app.use("/api/tickets", createTicketsRouter());
 
   app.use(notFound);
   app.use(errorHandler);
