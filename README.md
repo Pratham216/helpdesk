@@ -217,6 +217,9 @@ breached counts, overall and by priority.
 - The UI redesign (layout, animations with Motion, phone layout) was also written
   with Claude Code from my feedback.
 - **Google Gemini** is used inside the app for the optional AI suggestion.
+- The demo video was made with Claude Code: a script drove the app in Chrome on
+  a local run and captured the screens, and the voiceover is AI-generated
+  (Fish Audio). The API and test-run screens show real output, redrawn on screen.
 - Design choices it proposed and I accepted: return **404** (not 403) for another
   organisation's ticket so ticket ids can't be probed; load `orgId` and role from
   the database on every request instead of trusting the token; treat the first
